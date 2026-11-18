@@ -94,6 +94,39 @@ class DeliverTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(err)
 
+    def test_hostile_title_is_data_not_shell(self):
+        self.root.mkdir()
+        for title in ["$(echo x)", "`id`", 'say "hi"', "-rf", "--repo"]:
+            code, out, err = run(["deliver", "--repo", "app", f"--title={title}", "--file", str(self.src)], self.env)
+            self.assertEqual(code, 0, (title, err))
+        names = sorted(p.name for p in (self.root / "app").iterdir())
+        self.assertIn("$(echo x).md", names)
+        self.assertIn("`id`.md", names)
+        self.assertIn("say hi.md", names)
+        self.assertIn("rf.md", names)
+
+    def test_title_and_repo_default_from_file_and_cwd(self):
+        self.root.mkdir()
+        self.src.write_text("intro\n# $(touch pwned) \"Plan\"\n\ntext", encoding="utf-8")
+        code, out, _ = run(["deliver", "--file", str(self.src)], self.env)
+        self.assertEqual(code, 0)
+        target = Path(out.strip())
+        self.assertEqual(target.name, "$(touch pwned) Plan.md")
+        self.assertEqual(target.parent.parent, self.root)
+
+    def test_title_falls_back_to_file_stem(self):
+        self.root.mkdir()
+        self.src.write_text("no heading", encoding="utf-8")
+        code, out, _ = run(["deliver", "--repo", "app", "--file", str(self.src)], self.env)
+        self.assertEqual(Path(out.strip()).name, "src.md")
+
+    def test_usage_error_is_not_exit_2(self):
+        code, _, _ = run(["deliver", "--bogus"], self.env)
+        self.assertEqual(code, 64)
+        code, _, _ = run([], self.env)
+        self.assertEqual(code, 64)
+        self.assertNotEqual(code, 2)
+
     def test_drive_not_available(self):
         self.root.mkdir()
         code, _, err = run(self.args(extra=["--dest", "drive"]), self.env)

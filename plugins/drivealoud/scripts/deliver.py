@@ -4,13 +4,17 @@
   deliver.py deliver --repo NAME --title TITLE --file PATH [--dest icloud|drive|all]
   deliver.py setup [--dest icloud|drive|all]
 
-Exit codes: 0 ok, 1 error, 2 iCloud folder missing, 3 destination not available yet.
+Exit codes: 0 ok, 1 error, 2 iCloud folder missing, 3 destination not available yet,
+64 usage error. --title and --repo are optional: the title comes from the file's first
+'# ' heading and the repo from git (or the current folder), so untrusted text never has to
+pass through a shell.
 Nothing is sent over the network; the file is written to the user's own iCloud folder.
 """
 import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -19,6 +23,7 @@ DESTS = ("icloud", "drive", "all")
 DEFAULT_ROOT = Path.home() / "Library/Mobile Documents/iCloud~com~cordon~drivealoud/Documents"
 FORBIDDEN = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
 MAX_LEN = 120
+USAGE_ERROR = 64
 MISSING_MSG = (
     "The Drivealoud iCloud folder was not found: {root}\n"
     "Install Drivealoud 1.5.0+ on an iPhone signed in to this iCloud account and open it once."
@@ -31,6 +36,24 @@ def sanitize_title(title):
     cleaned = cleaned.strip(". ")  # no hidden files, no "..", no trailing dots
     cleaned = cleaned[:MAX_LEN].strip(". ")
     return cleaned or "plan"
+
+
+def title_from_file(data, path):
+    text = data.decode("utf-8", errors="replace")
+    for line in text.splitlines():
+        match = re.match(r"#[ \t]+(.+?)[ \t#]*$", line)
+        if match:
+            return match.group(1)
+    return Path(path).stem
+
+
+def repo_name():
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        top = ""
+    return Path(top or os.getcwd()).name
 
 
 def icloud_root():
@@ -82,8 +105,10 @@ def cmd_deliver(args):
     if not root.is_dir():
         print(MISSING_MSG.format(root=root), file=sys.stderr)
         return 2
-    folder = root / sanitize_title(args.repo)
-    target = folder / (sanitize_title(args.title) + ".md")
+    repo = args.repo if args.repo is not None else repo_name()
+    title = args.title if args.title is not None else title_from_file(data, args.file)
+    folder = root / sanitize_title(repo)
+    target = folder / (sanitize_title(title) + ".md")
     try:
         folder.mkdir(exist_ok=True)
         write_atomic(target, data)
@@ -113,8 +138,8 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="deliver.py", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("deliver", help="write a Markdown file to the Drivealoud folder")
-    p.add_argument("--repo", required=True)
-    p.add_argument("--title", required=True)
+    p.add_argument("--repo")
+    p.add_argument("--title")
     p.add_argument("--file", required=True)
     p.add_argument("--dest", choices=DESTS)
     p.set_defaults(func=cmd_deliver)
@@ -128,6 +153,8 @@ def main(argv=None):
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as exc:
+        if exc.code == 2:  # argparse usage error; 2 is reserved for "iCloud folder missing"
+            return USAGE_ERROR
         return exc.code if isinstance(exc.code, int) else 1
     return args.func(args)
 
