@@ -103,7 +103,7 @@ class DeliverTests(unittest.TestCase):
         self.assertIn("$(echo x).md", names)
         self.assertIn("`id`.md", names)
         self.assertIn("say hi.md", names)
-        self.assertIn("rf.md", names)
+        self.assertIn("-rf.md", names)
 
     def test_title_and_repo_default_from_file_and_cwd(self):
         self.root.mkdir()

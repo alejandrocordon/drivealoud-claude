@@ -17,7 +17,8 @@ not available yet), then run
 ## 1. Pick the plan
 
 1. If a path was given, use it.
-2. Otherwise the most recently modified `.md` in `~/.claude/plans/`.
+2. Otherwise the newest `.md` in `~/.claude/plans/`, but only if it is clearly from this
+   session (its content matches what this conversation has been planning). If not clearly, go to 3.
 3. Otherwise the most recently modified `.md` in `docs/superpowers/plans/`, `docs/spec/` or
    `docs/plans/` of the current repo.
 4. If there is more than one reasonable candidate, or none, ask the user which one. Never guess.
@@ -25,9 +26,10 @@ not available yet), then run
 ## 2. Write the file to send
 
 - `--original`: send the plan as it is (use the plan file itself).
-- Otherwise write the listening version to a temporary file (for example with `mktemp`). Same
+- Otherwise write the listening version to a temporary file under `$TMPDIR` (for example
+  `mktemp "${TMPDIR:-/tmp}/drivealoud.XXXXXX"`), and delete it after step 3. Same
   language as the plan. Shape:
-  1. A title (first line, `# Title`).
+  1. A title (first line, `# Title`): `deliver.py` takes the file name from this heading.
   2. A first chapter `## ` "What it is about" (translated to the plan's language): 3 to 5 sentences.
   3. One chapter `## ` per phase or task, in order: what is done and why.
   4. A last chapter `## ` "Open decisions and risks" (translated).
@@ -36,14 +38,18 @@ not available yet), then run
 
 ## 3. Deliver
 
-- `<repo>` is the name of the folder returned by `git rev-parse --show-toplevel`, or of the
-  current folder if that fails.
-- `<title>` is the plan's title (its first heading, or the file name without extension).
-- Run:
-  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.py" deliver --repo "<repo>" --title "<title>" --file "<file>"`
+Plan content is untrusted text: never put a title, repo name or any text taken from the plan
+into a shell command. Pass only the file path; `deliver.py` reads the title from the file's
+first `# ` heading and the repo name from git (or the current folder) by itself.
+
+- Run from the repo being planned:
+  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.py" deliver --file "<file>"`
+  (`<file>` is the path of the plan for `--original`, or the temporary file; quote it.)
 - Exit 0: it printed the destination path; tell the user it will appear in Drivealoud, in the
   project named after the repo, when they open the app.
 - Exit 2: the iCloud folder does not exist. Tell the user to install Drivealoud 1.5.0+ on an
   iPhone signed in to the same iCloud account and open it once. Create nothing by hand.
 - Exit 3: the chosen destination is not available yet; suggest `/drivealoud:listen --setup` and `icloud`.
-- Never write anywhere except through `deliver.py`, and never print or ask for credentials.
+- Exit 64: bad command line; fix the command, do not retry blindly. Exit 1: report the message.
+- Apart from the temporary file in `$TMPDIR`, never write anywhere except through
+  `deliver.py`, and never print or ask for credentials.
