@@ -1,0 +1,12 @@
+{
+  "name": "drivealoud-claude",
+  "description": "Listen to your Claude Code plans in the car with Drivealoud",
+  "owner": { "name": "Alejandro Cordón" },
+  "plugins": [
+    {
+      "name": "drivealoud",
+      "source": "./plugins/drivealoud",
+      "description": "Turn a plan into a listening version and drop it in your Drivealoud iCloud folder"
+    }
+  ]
+}
