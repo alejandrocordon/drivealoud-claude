@@ -30,7 +30,8 @@ MAX_LEN = 120
 USAGE_ERROR = 64
 NEEDS_CHOICE = 4
 SHARED_NAMES = {"shared drives", "unidades compartidas", "shared with me", "compartido conmigo",
-                "computers", "ordenadores", "mis ordenadores", "my computers"}
+                "computers", "ordenadores", "mis ordenadores", "my computers",
+                "otros ordenadores", "other computers"}
 MY_DRIVE_NAMES = {"my drive", "mi unidad"}
 MISSING_MSG = (
     "The Drivealoud iCloud folder was not found: {root}\n"
@@ -79,6 +80,11 @@ DRIVE_CHOICE_MSG = (
 )
 
 
+def redact(value):
+    """Mask the GoogleDrive-<email> path segment so the account email is never printed."""
+    return re.sub(r"GoogleDrive-[^/\\]*", "GoogleDrive-<account>", str(value))
+
+
 def cloudstorage_dir():
     override = os.environ.get("DRIVEALOUD_CLOUDSTORAGE_DIR")
     return Path(override) if override else Path.home() / "Library/CloudStorage"
@@ -122,6 +128,10 @@ def resolve_drive():
     found = detect_drive()
     if not found["roots"]:
         return None, (2, DRIVE_MISSING_MSG)
+    if isinstance(saved, str):  # the saved folder disappeared: never switch account silently
+        saved_account = next((part for part in Path(saved).parts if part.startswith("GoogleDrive-")), None)
+        if saved_account is None or any(r.parent.name != saved_account for r in found["roots"]):
+            return None, (NEEDS_CHOICE, "The saved Google Drive folder is gone. " + DRIVE_CHOICE_MSG)
     if len(found["roots"]) > 1:
         return None, (NEEDS_CHOICE, DRIVE_CHOICE_MSG)
     return found["roots"][0], None
@@ -186,7 +196,7 @@ def deliver_to_drive(data, repo, title):
         folder.mkdir(parents=True, exist_ok=True)
         write_atomic(target, data)
     except OSError as exc:
-        return 1, "Cannot write %s: %s" % (target, exc.strerror)
+        return 1, "Cannot write %s: %s" % (redact(target), exc.strerror)
     return 0, target
 
 
@@ -208,10 +218,10 @@ def cmd_deliver(args):
     delivered = [r for r in results if r[1] == 0]
     failed = [r for r in results if r[1] != 0]
     for _, _, target in delivered:
-        print(target)
+        print(redact(target))
     for name, code, message in failed:
         prefix = "%s: " % name if delivered or len(steps) > 1 else ""
-        print(prefix + message, file=sys.stderr)
+        print(prefix + redact(message), file=sys.stderr)
     if delivered:
         return 0
     codes = {f[1] for f in failed}

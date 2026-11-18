@@ -193,20 +193,21 @@ class DriveTests(unittest.TestCase):
         acc = self.account("me@example.com", "My Drive", "Shared drives")
         code, out, _ = run(self.deliver_args("--dest", "drive"), self.env)
         self.assertEqual(code, 0)
-        self.assertEqual(Path(out.strip()), acc / "My Drive" / "Drivealoud" / "app" / "Mi plan.md")
+        self.assertEqual((acc / "My Drive" / "Drivealoud" / "app" / "Mi plan.md").read_text(), "# Hola\n\ntexto")
+        self.assertNotIn("@", out)
         self.assertFalse((acc / "Shared drives" / "Drivealoud").exists())
 
     def test_detects_spanish_mi_unidad(self):
         acc = self.account("me@example.com", "Unidades compartidas", "Mi unidad")
         code, out, _ = run(self.deliver_args("--dest", "drive"), self.env)
         self.assertEqual(code, 0)
-        self.assertEqual(Path(out.strip()).parents[2], acc / "Mi unidad")
+        self.assertTrue((acc / "Mi unidad" / "Drivealoud" / "app" / "Mi plan.md").is_file())
 
     def test_detects_unknown_locale_single_non_shared_folder(self):
         acc = self.account("me@example.com", "Shared drives", "Meine Ablage")
         code, out, _ = run(self.deliver_args("--dest", "drive"), self.env)
         self.assertEqual(code, 0)
-        self.assertEqual(Path(out.strip()).parents[2], acc / "Meine Ablage")
+        self.assertTrue((acc / "Meine Ablage" / "Drivealoud" / "app" / "Mi plan.md").is_file())
 
     def test_two_accounts_without_choice_asks_and_writes_nothing(self):
         a = self.account("a@example.com", "My Drive")
@@ -237,7 +238,7 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(cfg["drive_root"], str(b / "Mi unidad"))
         code, out, _ = run(self.deliver_args(), self.env)
         self.assertEqual(code, 0)
-        self.assertEqual(Path(out.strip()).parents[2], b / "Mi unidad")
+        self.assertTrue((b / "Mi unidad" / "Drivealoud" / "app" / "Mi plan.md").is_file())
 
     def test_setup_with_drive_root_flag(self):
         root = self.base / "elsewhere"
@@ -300,6 +301,60 @@ class DriveTests(unittest.TestCase):
         code, _, err = run(self.deliver_args("--dest", "all"), self.env)
         self.assertEqual(code, 0)
         self.assertIn("--drive-account", err)
+
+    def test_deliver_never_prints_account_email_or_segment(self):
+        acc = self.account("me@example.com", "My Drive")
+        code, out, err = run(self.deliver_args("--dest", "drive"), self.env)
+        self.assertEqual(code, 0)
+        self.assertIn("Drivealoud/app/Mi plan.md", out)
+        # write failure path: a file where the folder must go
+        (acc / "My Drive" / "Drivealoud" / "app").rename(acc / "My Drive" / "Drivealoud" / "old")
+        (acc / "My Drive" / "Drivealoud" / "app").write_text("x")
+        code, out2, err2 = run(self.deliver_args("--dest", "drive"), self.env)
+        self.assertEqual(code, 1)
+        for text in (out, err, out2, err2):
+            self.assertNotIn("@", text)
+            self.assertNotIn("me@example", text)
+        self.assertIn("GoogleDrive-<account>", err2)
+
+    def test_vanished_saved_root_with_different_account_asks(self):
+        old = self.account("old@example.com", "My Drive")
+        run(["setup", "--dest", "drive"], self.env)
+        import shutil
+        shutil.rmtree(old)
+        new = self.account("new@example.com", "My Drive")
+        code, _, err = run(self.deliver_args(), self.env)
+        self.assertEqual(code, 4)
+        self.assertNotIn("@", err)
+        self.assertFalse((new / "My Drive" / "Drivealoud").exists())
+
+    def test_vanished_saved_root_same_account_recovers(self):
+        acc = self.account("me@example.com", "My Drive")
+        run(["setup", "--dest", "drive"], self.env)
+        (acc / "My Drive").rename(acc / "Mi unidad")
+        code, _, _ = run(self.deliver_args(), self.env)
+        self.assertEqual(code, 0)
+        self.assertTrue((acc / "Mi unidad" / "Drivealoud" / "app" / "Mi plan.md").is_file())
+
+    def test_vanished_saved_root_no_drive_exits_2_creates_nothing(self):
+        old = self.account("old@example.com", "My Drive")
+        run(["setup", "--dest", "drive"], self.env)
+        import shutil
+        shutil.rmtree(old)
+        code, _, err = run(self.deliver_args(), self.env)
+        self.assertEqual(code, 2)
+        self.assertEqual(list(self.cs.iterdir()), [])
+
+    def test_other_computers_is_not_a_drive_root(self):
+        acc = self.account("me@example.com", "Other computers", "Otros ordenadores", "My Drive")
+        code, out, _ = run(self.deliver_args("--dest", "drive"), self.env)
+        self.assertEqual(code, 0)
+        self.assertTrue((acc / "My Drive" / "Drivealoud" / "app" / "Mi plan.md").is_file())
+
+    def test_other_computers_alone_is_not_a_root(self):
+        self.account("me@example.com", "Other computers", "Otros ordenadores")
+        code, _, _ = run(self.deliver_args("--dest", "drive"), self.env)
+        self.assertEqual(code, 2)
 
 
 if __name__ == "__main__":
