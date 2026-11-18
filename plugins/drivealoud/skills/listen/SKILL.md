@@ -6,13 +6,22 @@ disable-model-invocation: true
 ---
 
 Turn a plan into a version meant to be heard, and drop it in the user's Drivealoud iCloud
-folder so the iPhone app imports it. Arguments: `$ARGUMENTS` (`[path] [--original] [--setup]`).
+folder (iPhone) and/or their Google Drive for desktop folder (Android) so the app imports it. Arguments: `$ARGUMENTS` (`[path] [--original] [--setup]`).
 
 ## 0. `--setup`
 
-If the arguments contain `--setup`: ask the user where plans should go (`icloud`; `drive` is
-not available yet), then run
-`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.py" setup --dest <choice>` and stop.
+If the arguments contain `--setup`: ask the user where plans should go:
+- `icloud`: the Drivealoud iCloud folder, for the iPhone app.
+- `drive`: the Google Drive for desktop folder on this Mac (`Drivealoud/<repo>/` inside My Drive);
+  Drive syncs it to their Drive, and on Android they add it with the Add button in Drivealoud
+  (Drive appears in the system file picker). Needs Google Drive for desktop installed and signed in.
+- `all`: both.
+
+Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.py" setup --dest <choice>`.
+If it exits 4, it listed several Google Drive accounts or folders: ask the user which one and run
+it again adding `--drive-account <email>` and/or `--drive-root <path>` taken from that list.
+If it exits 2 for Drive, tell them to install Google Drive for desktop
+(drive.google.com/download) and sign in. Then stop. Normal runs use the saved destination.
 
 ## 1. Pick the plan
 
@@ -45,11 +54,14 @@ first `# ` heading and the repo name from git (or the current folder) by itself.
 - Run from the repo being planned:
   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deliver.py" deliver --file "<file>"`
   (`<file>` is the path of the plan for `--original`, or the temporary file; quote it.)
-- Exit 0: it printed the destination path; tell the user it will appear in Drivealoud, in the
-  project named after the repo, when they open the app.
-- Exit 2: the iCloud folder does not exist. Tell the user to install Drivealoud 1.5.0+ on an
-  iPhone signed in to the same iCloud account and open it once. Create nothing by hand.
-- Exit 3: the chosen destination is not available yet; suggest `/drivealoud:listen --setup` and `icloud`.
+- Exit 0: it printed one destination path per line; tell the user it will appear in Drivealoud, in
+  the project named after the repo (iPhone: when they open the app; Android: after Drive syncs,
+  with the Add button). If stderr also printed a message (with `all`, one destination was missing),
+  relay it briefly.
+- Exit 2: the destination is missing. iCloud: install Drivealoud 1.5.0+ on an iPhone signed in to
+  the same iCloud account and open it once. Google Drive: install Google Drive for desktop
+  (drive.google.com/download) and sign in. Create nothing by hand.
+- Exit 4: several Google Drive accounts or folders; run `/drivealoud:listen --setup` to choose.
 - Exit 64: bad command line; fix the command, do not retry blindly. Exit 1: report the message.
 - Apart from the temporary file in `$TMPDIR`, never write anywhere except through
   `deliver.py`, and never print or ask for credentials.

@@ -6,7 +6,7 @@
     {
       "name": "drivealoud",
       "source": "./plugins/drivealoud",
-      "description": "Turn a plan into a listening version and drop it in your Drivealoud iCloud folder"
+      "description": "Turn a plan into a listening version and drop it in your Drivealoud iCloud or Google Drive folder"
     }
   ]
 }
