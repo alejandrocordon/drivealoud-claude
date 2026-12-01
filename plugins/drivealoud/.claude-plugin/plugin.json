@@ -1,7 +1,23 @@
 {
   "name": "drivealoud",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Send a Claude Code plan to Drivealoud so you can listen to it in the car.",
-  "author": { "name": "Alejandro Cordón" },
-  "license": "MIT"
+  "author": {
+    "name": "Alejandro Cordón"
+  },
+  "license": "MIT",
+  "homepage": "https://alejandrocordon.com/drivealoud/",
+  "repository": "https://github.com/alejandrocordon/drivealoud-claude",
+  "keywords": [
+    "drivealoud",
+    "text-to-speech",
+    "listen",
+    "plans",
+    "audio",
+    "car",
+    "icloud",
+    "google-drive"
+  ],
+  "supportUrl": "https://alejandrocordon.com/drivealoud/legal/support/",
+  "privacyPolicyUrl": "https://alejandrocordon.com/drivealoud/legal/privacy/"
 }

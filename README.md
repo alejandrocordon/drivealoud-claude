@@ -15,8 +15,14 @@ it sends the plan unchanged.
 ```
 
 (From a shell: `claude plugin marketplace add alejandrocordon/drivealoud-claude` and
-`claude plugin install drivealoud@drivealoud-claude`.) While the repository is private you need
-GitHub access to it.
+`claude plugin install drivealoud@drivealoud-claude`.)
+
+## Examples
+
+- `/drivealoud:listen` sends the most recent plan as a spoken-style summary.
+- `/drivealoud:listen docs/spec/PLAN-15.md` sends that file instead of the latest plan.
+- `/drivealoud:listen --original` sends the plan unchanged, without rewriting it.
+- `/drivealoud:listen --setup` chooses where plans go: iCloud, Google Drive or both.
 
 ## Requirements
 
