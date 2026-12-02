@@ -30,7 +30,6 @@ it sends the plan unchanged.
 - A Mac with iCloud Drive (the plugin writes to
   `~/Library/Mobile Documents/iCloud~com~cordon~drivealoud/Documents/`). Open Drivealoud once
   so that folder exists.
-- Python 3 (standard library only).
 
 ### Android: Google Drive for desktop
 
@@ -40,14 +39,14 @@ the file in `Drivealoud/<repo>/` inside My Drive (under `~/Library/CloudStorage/
 Drive for desktop syncs it to your Drive. On the phone, open Drivealoud and use the Add button:
 Drive shows up in the system file picker. No Google Cloud project, sign-in or network access is
 involved on the plugin's side. If you have several Google accounts, setup asks which one
-(`--drive-account`, `--drive-root` in scripts). With `all`, if one destination is missing the
+With `all`, if one destination is missing the
 plan still goes to the other and the missing one is reported.
 
 ## Where your data goes
 
-What runs on your machine: one Python script (`scripts/deliver.py`, standard library only), started
-by Claude when you type the command. It reads the plan file, calls `git rev-parse` to get the
-repository name, and writes one Markdown file. It downloads nothing and installs nothing.
+What runs on your machine: nothing of the plugin's own. It ships no program, only instructions
+(one skill). Claude follows them with its own file tools: it reads the plan, asks git for the
+repository name and writes one Markdown file. It downloads nothing and installs nothing.
 
 Only to your own iCloud and/or Google Drive account, as one Markdown file in a local folder that
 iCloud Drive or Google Drive for desktop syncs. The plugin itself makes no network connection and
@@ -56,6 +55,7 @@ your destination choice and the Drive folder path, in `~/.config/drivealoud/conf
 
 ## Development
 
-`python3 -m unittest discover -s tests` and `claude plugin validate --strict plugins/drivealoud`.
+`claude plugin validate --strict plugins/drivealoud`. The version with a Python script and its
+tests is kept on the `with-script` branch.
 
 MIT license.
