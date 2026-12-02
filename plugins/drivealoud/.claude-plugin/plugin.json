@@ -1,6 +1,6 @@
 {
   "name": "drivealoud",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Send a Claude Code plan to Drivealoud so you can listen to it in the car.",
   "author": {
     "name": "Alejandro Cordón"
@@ -18,6 +18,7 @@
     "icloud",
     "google-drive"
   ],
+  "icon": "./icon.png",
   "supportUrl": "https://alejandrocordon.com/drivealoud/legal/support/",
   "privacyPolicyUrl": "https://alejandrocordon.com/drivealoud/legal/privacy/"
 }

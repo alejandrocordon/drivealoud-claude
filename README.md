@@ -45,6 +45,10 @@ plan still goes to the other and the missing one is reported.
 
 ## Where your data goes
 
+What runs on your machine: one Python script (`scripts/deliver.py`, standard library only), started
+by Claude when you type the command. It reads the plan file, calls `git rev-parse` to get the
+repository name, and writes one Markdown file. It downloads nothing and installs nothing.
+
 Only to your own iCloud and/or Google Drive account, as one Markdown file in a local folder that
 iCloud Drive or Google Drive for desktop syncs. The plugin itself makes no network connection and
 nothing is sent to any server of the developer or of third parties. The only settings stored are
