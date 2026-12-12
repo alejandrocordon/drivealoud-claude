@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 Turn a plan into a version meant to be heard, and save it in the user's Drivealoud iCloud
 folder (iPhone) and/or their Google Drive for desktop folder (Android) so the app imports it.
-Arguments: `$ARGUMENTS` (`[path] [--original] [--icloud | --drive]`).
+The user may add a path to the plan, `--original`, and `--icloud` or `--drive`.
 
 This plugin ships no program and runs nothing. You do every step yourself with your own file
 tools (read, list, write), following the rules below exactly. Nothing is sent over the network:
@@ -50,7 +50,7 @@ To find the Drive root:
 ## 2. Pick the plan
 
 1. If a path was given, use it.
-2. Otherwise the newest `.md` in `~/.claude/plans/`, but only if it is clearly from this
+2. Otherwise the newest plan that Claude Code saved in plan mode, but only if it is clearly from this
    session (its content matches what this conversation has been planning). If not clearly, go to 3.
 3. Otherwise the most recently modified `.md` in `docs/superpowers/plans/`, `docs/spec/` or
    `docs/plans/` of the current project.
